@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Världskompassen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=Merriweather:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --wood-dark: #382e2a;
+            --wood-light: rgba(60, 45, 41, 0.9);
+            --parchment-bg: #f3e9d2;
+            --ink-color: #2b211c;
+            --brass-color: #c5a639;
+            --shadow-color: #1b1512;
+            --text-on-wood: #f3e9d2;
+        }
+
+        body {
+            font-family: 'Merriweather', serif;
+            background-image: url('wood_texture.jpg');
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            color: var(--ink-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            user-select: none;
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: var(--wood-light);
+            padding: 20px;
+            border-radius: 8px;
+            border: 6px solid var(--wood-dark);
+            box-shadow: 0 0 0 2px var(--brass-color), 0 10px 40px rgba(0, 0, 0, 0.7);
+            max-width: 420px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        h1, h2, button {
+            font-family: 'IM Fell English SC', serif;
+            color: var(--text-on-wood);
+            text-shadow: 1px 1px 3px var(--shadow-color);
+        }
+        h1 { font-size: 2.5em; margin-bottom: 10px; color: var(--brass-color); }
+        h2 { font-size: 1.8em; margin-bottom: 10px; }
+        p { font-size: 1em; line-height: 1.5; color: var(--text-on-wood); opacity: 0.9; margin: 10px 0; }
+
+        input[type="text"], input[type="number"] {
+            font-family: 'Merriweather', serif;
+            width: 95%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 2px solid var(--wood-dark);
+            background-color: var(--parchment-bg);
+            color: var(--ink-color);
+            border-radius: 4px;
+            font-size: 0.9em;
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.4);
+            box-sizing: border-box;
+        }
+        
+        button {
+            background: linear-gradient(to bottom, #e0c25e, #c5a639);
+            color: var(--ink-color);
+            padding: 10px 20px;
+            border: 2px solid var(--wood-dark);
+            border-radius: 4px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 15px;
+            width: 95%;
+            box-shadow: 0 4px 2px -2px rgba(0,0,0,0.5);
+            text-shadow: 0px 1px 0px rgba(255,255,255,0.3);
+            box-sizing: border-box;
+        }
+        button:hover { background: linear-gradient(to bottom, #f0d26e, #d5b649); }
+        button:active { transform: translateY(2px); }
+        
+        #add-player-button {
+            background: var(--wood-dark);
+            font-size: 0.9em;
+            width: auto;
+            padding: 6px 12px;
+            margin-top: 8px;
+            border: 1px solid var(--brass-color);
+        }
+        .hidden {
+            display: none;
+        }
+
+        .compass-wrapper {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            grid-template-rows: auto 1fr auto;
+            align-items: center;
+            justify-items: center;
+            margin: 20px auto;
+            width: 100%;
+            max-width: 350px;
+        }
+
+        #compass-container {
+            grid-area: 2 / 2 / 3 / 3;
+            position: relative;
+            width: 100%;
+            padding-bottom: 100%;
+            height: 0;
+            border-radius: 50%;
+            cursor: grab;
+            background-image: url('pirate_compass_base.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        
+        #arrow {
+            width: 100%;
+            height: 100%;
+            background-image: url('compass_needle.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform-origin: 50% 50%;
+            transform: rotate(0deg);
+            filter: drop-shadow(0 3px 2px rgba(0,0,0,0.5));
+            cursor: grab;
+            z-index: 2;
+        }
+        
+        .destination-label {
+            font-family: 'IM Fell English SC', serif;
+            font-size: 1.1em;
+            color: var(--brass-color);
+            text-shadow: 1px 1px 2px var(--shadow-color);
+            white-space: nowrap;
+            padding: 5px;
+        }
+
+        #dest-label-n { grid-area: 1 / 2 / 2 / 3; }
+        #dest-label-s { grid-area: 3 / 2 / 4 / 3; transform: rotate(180deg); }
+        #dest-label-e { grid-area: 2 / 3 / 3 / 4; writing-mode: vertical-rl; transform: rotate(180deg); }
+        #dest-label-w { grid-area: 2 / 1 / 3 / 2; writing-mode: vertical-rl; }
+        
+        .score-table { width: 100%; margin-top: 15px; border-collapse: collapse; background-color: var(--parchment-bg); }
+        .score-table th, .score-table td { border: 1px solid var(--wood-dark); padding: 10px; font-size: 0.9em; }
+        .score-table th { background-color: rgba(106,85,74,0.3); font-family: 'IM Fell English SC', serif; }
+        .result-box { background-color: var(--parchment-bg); border: 2px solid var(--wood-dark); padding: 15px; margin-top: 15px; border-radius: 4px; text-align: left; box-shadow: inset 0 1px 4px rgba(0,0,0,0.4); color: var(--ink-color); }
+        .result-box p { color: var(--ink-color); }
+        .result-box strong { color: var(--wood-dark); font-weight: bold; }
+        hr { border: 0; border-top: 1px dashed var(--wood-dark); margin: 10px 0; opacity: 0.6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="start-screen" class="screen active">
+        <h1>Världskompassen</h1>
+        <p>Ange spelarnas namn, 5 gissningar per person.</p>
+        <div id="player-inputs">
+            <input type="text" id="player1" placeholder="Spelare 1" value="Anna"><br>
+            <input type="text" id="player2" placeholder="Spelare 2" value="Erik"><br>
+            <input type="text" id="player3" placeholder="Spelare 3" value=""><br>
+            <input type="text" id="player4" placeholder="Spelare 4" value="" class="hidden"><br>
+        </div>
+        <button id="add-player-button" type="button">+ Lägg till spelare</button>
+        <button id="start-game-button">Starta Spel</button>
+    </div>
+
+    <div id="calibration-screen" class="screen">
+        <h2>Kalibrera Kompassen</h2>
+        <p>Lägg mobilen på bordet och rikta dess övre kant mot <strong>NORR</strong>.</p>
+        <p>Rör den inte under spelets gång!</p>
+        <button id="calibration-done-button">Klar!</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <h2 id="player-turn-title"></h2>
+        <div class="compass-wrapper">
+            <div id="compass-container">
+                <div id="arrow"></div>
+            </div>
+            <div id="dest-label-n" class="destination-label"></div>
+            <div id="dest-label-e" class="destination-label"></div>
+            <div id="dest-label-s" class="destination-label"></div>
+            <div id="dest-label-w" class="destination-label"></div>
+        </div>
+        <p>Gissa avstånd (i kilometer):</p>
+        <input type="number" id="distance-guess" placeholder="t.ex. 1500">
+        <button id="lock-guess-button">Lås Gissning</button>
+    </div>
+    
+    <div id="turn-result-screen" class="screen">
+        <h2>Resultat för <span id="turn-player-name"></span></h2>
+        <div class="result-box" id="result-details"></div>
+        <button id="next-turn-button">Nästa Tur</button>
+    </div>
+
+    <div id="round-summary-screen" class="screen">
+        <h2 id="round-summary-title"></h2>
+        <table id="round-summary-scores" class="score-table"></table>
+        <button id="continue-game-button">Fortsätt</button>
+    </div>
+
+    <div id="final-score-screen" class="screen">
+        <h2>Slutställning</h2>
+        <p id="winner-text"></p>
+        <table id="final-scores" class="score-table"></table>
+        <button id="play-again-button">Spela Igen</button>
+    </div>
+
+</div>
+
+<script>
+    let players = [];
+    let destinations = [];
+    let currentTurn = 0;
+    let totalTurns = 0;
+    const GUESSES_PER_PLAYER = 5;
+    let currentArrowRotation = 0;
+    const screens = document.querySelectorAll('.screen');
+    const arrow = document.getElementById('arrow');
+    const compassContainer = document.getElementById('compass-container');
+    const allDestinations = [
+        { name: "Eiffeltornet", distance: 1545, bearing: 217 },{ name: "Pyramiderna i Giza", distance: 3350, bearing: 153 },{ name: "Empire State Building", distance: 6320, bearing: 258 },{ name: "Taj Mahal", distance: 5930, bearing: 113 },{ name: "Lilla Sjöjungfrun", distance: 520, bearing: 214 },{ name: "Operahuset i Sydney", distance: 15550, bearing: 123 },{ name: "Colosseum", distance: 1980, bearing: 181 },{ name: "Kinesiska muren (Badaling)", distance: 6680, bearing: 96 },{ name: "Frihetsgudinnan", distance: 6320, bearing: 258 },{ name: "Machu Picchu", distance: 10950, bearing: 242 },{ name: "Mount Everest", distance: 6200, bearing: 112 },{ name: "Kreml, Moskva", distance: 1230, bearing: 96 },{ name: "Rio de Janeiro", distance: 10550, bearing: 213 },{ name: "Tokyo Tower", distance: 8180, bearing: 80 },{ name: "Hollywood-skylten", distance: 8840, bearing: 265 },{ name: "Burj Khalifa", distance: 4830, bearing: 135 },{ name: "Victoriafallen", distance: 8200, bearing: 177 },{ name: "Tjernobyl", distance: 1200, bearing: 147 },{ name: "Påskön", distance: 14600, bearing: 251 },{ name: "Nordpolen", distance: 3180, bearing: 0 }
+    ];
+
+    function showScreen(screenId) {
+        screens.forEach(screen => {
+            screen.classList.remove('active');
+        });
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function addPlayer() {
+        document.getElementById('player4').classList.remove('hidden');
+        document.getElementById('add-player-button').classList.add('hidden');
+    }
+
+    function startGame() {
+        players = [];
+        const inputs = [
+            document.getElementById('player1').value,
+            document.getElementById('player2').value,
+            document.getElementById('player3').value,
+            document.getElementById('player4').value
+        ];
+        inputs.forEach(name => {
+            if (name.trim() !== '') {
+                players.push({ name: name.trim(), score: 0 });
+            }
+        });
+        if (players.length < 1) { 
+            alert("Minst en spelare måste delta!");
+            return;
+        }
+        totalTurns = players.length * GUESSES_PER_PLAYER;
+        if(totalTurns > allDestinations.length) {
+            alert(`Det finns inte tillräckligt med destinationer för så många gissningar! (${totalTurns} behövs)`);
+            return;
+        }
+        destinations = allDestinations.sort(() => 0.5 - Math.random()).slice(0, totalTurns);
+        currentTurn = 0;
+        showScreen('calibration-screen');
+    }
+
+    function startFirstTurn() { startTurn(); }
+    
+    function startTurn() {
+        document.getElementById('distance-guess').value = '';
+        updateArrowRotation(0); 
+        const currentPlayerIndex = currentTurn % players.length;
+        const player = players[currentPlayerIndex];
+        const destination = destinations[currentTurn];
+        const remainingGuesses = GUESSES_PER_PLAYER - Math.floor(currentTurn / players.length);
+        
+        document.getElementById('player-turn-title').innerText = `${player.name}s tur (${remainingGuesses} gissningar kvar)`;
+        
+        const destinationName = destination.name;
+        document.getElementById('dest-label-n').innerText = destinationName;
+        document.getElementById('dest-label-e').innerText = destinationName;
+        document.getElementById('dest-label-s').innerText = destinationName;
+        document.getElementById('dest-label-w').innerText = destinationName;
+        
+        showScreen('game-screen');
+    }
+
+    function lockGuess() {
+        const distanceInput = document.getElementById('distance-guess');
+        if (distanceInput.value === '' || isNaN(parseInt(distanceInput.value, 10))) {
+            alert('Ange ett giltigt avstånd!');
+            return;
+        }
+        const guessedDistance = parseInt(distanceInput.value, 10);
+        
+        const guessedBearing = Math.round(currentArrowRotation);
+
+        const currentPlayerIndex = currentTurn % players.length;
+        const player = players[currentPlayerIndex];
+        const destination = destinations[currentTurn];
+        let angleDiff = Math.abs(guessedBearing - destination.bearing);
+        if (angleDiff > 180) angleDiff = 360 - angleDiff;
+        const directionScore = Math.max(0, Math.round(5000 * (1 - (angleDiff / 180))));
+        const distDiffPercent = Math.abs(guessedDistance - destination.distance) / destination.distance;
+        const distanceScore = Math.max(0, Math.round(5000 * (1 - distDiffPercent)));
+        const turnScore = directionScore + distanceScore;
+        player.score += turnScore;
+        showTurnResult({player, destination, guessedBearing, guessedDistance, turnScore});
+    }
+
+    function showTurnResult(result) {
+        document.getElementById('turn-player-name').innerText = result.player.name;
+        const detailsDiv = document.getElementById('result-details');
+        detailsDiv.innerHTML = `<p><strong>Destination:</strong> ${result.destination.name}</p><hr><p><strong>Din riktning:</strong> ${result.guessedBearing.toFixed(0)}° (Rätt: ${result.destination.bearing}°)</p><p><strong>Ditt avstånd:</strong> ${result.guessedDistance} km (Rätt: ${result.destination.distance} km)</p><hr><p><strong>Poäng denna tur:</strong> ${result.turnScore.toLocaleString('sv-SE')}</p><p><strong>Totalpoäng:</strong> ${result.player.score.toLocaleString('sv-SE')}</p>`;
+        showScreen('turn-result-screen');
+    }
+    
+    function checkForRoundEnd() {
+        const isRoundOver = (currentTurn + 1) % players.length === 0;
+        const isGameOver = (currentTurn + 1) >= totalTurns;
+
+        if (isRoundOver && !isGameOver) {
+            showRoundSummary();
+        } else {
+            proceedToNextTurn();
+        }
+    }
+    
+    function showRoundSummary() {
+        const roundNumber = Math.floor(currentTurn / players.length) + 1;
+        document.getElementById('round-summary-title').innerText = `Ställning efter omgång ${roundNumber}`;
+
+        const sortedPlayers = [...players].sort((a, b) => b.score - a.score);
+        const tableBody = document.createElement('tbody');
+        tableBody.innerHTML = `<tr><th>Placering</th><th>Spelare</th><th>Poäng</th></tr>`;
+        sortedPlayers.forEach((player, index) => {
+            tableBody.innerHTML += `<tr><td>${index + 1}</td><td>${player.name}</td><td><strong>${player.score.toLocaleString('sv-SE')}</strong></td></tr>`;
+        });
+        const summaryTable = document.getElementById('round-summary-scores');
+        summaryTable.innerHTML = '';
+        summaryTable.appendChild(tableBody);
+        showScreen('round-summary-screen');
+    }
+
+    function proceedToNextTurn() {
+        currentTurn++;
+        if (currentTurn < totalTurns) {
+            startTurn();
+        } else {
+            showFinalScores();
+        }
+    }
+    
+    function showFinalScores() {
+        players.sort((a, b) => b.score - a.score);
+        const tableBody = document.createElement('tbody');
+        tableBody.innerHTML = `<tr><th>Placering</th><th>Spelare</th><th>Totalpoäng</th></tr>`;
+        players.forEach((player, index) => {
+            tableBody.innerHTML += `<tr><td>${index + 1}</td><td>${player.name}</td><td><strong>${player.score.toLocaleString('sv-SE')}</strong></td></tr>`;
+        });
+        document.getElementById('winner-text').innerText = `Grattis, ${players[0].name}! Du är den slutgiltiga vinnaren!`;
+        const finalScoresTable = document.getElementById('final-scores');
+        finalScoresTable.innerHTML = '';
+        finalScoresTable.appendChild(tableBody);
+        showScreen('final-score-screen');
+    }
+    
+    function playAgain() {
+        document.getElementById('player4').classList.add('hidden');
+        document.getElementById('add-player-button').classList.remove('hidden');
+        showScreen('start-screen');
+    }
+
+    let isDraggingArrow = false;
+    
+    function getAngle(event) {
+        const rect = compassContainer.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        
+        const clientX = event.clientX || event.touches[0].clientX;
+        const clientY = event.clientY || event.touches[0].clientY;
+
+        const angleRad = Math.atan2(clientX - centerX, centerY - clientY);
+        // KORRIGERING: ändrat från 18- till 180
+        let angleDeg = angleRad * (180 / Math.PI); 
+        
+        return (angleDeg + 360) % 360;
+    }
+
+    function updateArrowRotation(angle) {
+        arrow.style.transform = `rotate(${angle}deg)`;
+        currentArrowRotation = angle;
+    }
+
+    compassContainer.addEventListener('mousedown', e => { isDraggingArrow = true; compassContainer.style.cursor = 'grabbing'; updateArrowRotation(getAngle(e)); });
+    compassContainer.addEventListener('touchstart', e => { isDraggingArrow = true; updateArrowRotation(getAngle(e.touches[0])); }, { passive: false });
+    window.addEventListener('mouseup', () => { isDraggingArrow = false; compassContainer.style.cursor = 'grab'; });
+    window.addEventListener('touchend', () => { isDraggingArrow = false; compassContainer.style.cursor = 'grab'; });
+
+    window.addEventListener('mousemove', e => {
+        if (isDraggingArrow) {
+            updateArrowRotation(getAngle(e));
+        }
+    });
+    window.addEventListener('touchmove', e => {
+        if (isDraggingArrow) {
+            e.preventDefault(); 
+            updateArrowRotation(getAngle(e.touches[0]));
+        }
+    }, { passive: false });
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('add-player-button').addEventListener('click', addPlayer);
+      document.getElementById('start-game-button').addEventListener('click', startGame);
+      document.getElementById('calibration-done-button').addEventListener('click', startFirstTurn);
+      document.getElementById('lock-guess-button').addEventListener('click', lockGuess);
+      document.getElementById('continue-game-button').addEventListener('click', proceedToNextTurn);
+      document.getElementById('next-turn-button').addEventListener('click', checkForRoundEnd);
+      document.getElementById('play-again-button').addEventListener('click', playAgain);
+    });
+</script>
+
+</body>
+</html>
